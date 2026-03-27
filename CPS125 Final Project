@@ -1,0 +1,462 @@
+/*
+Developers:
+Jacob Wajda(501299145) 
+Description: Determines the quartiles, median temperature, average temperature, temperature outliers and the quartiles for the six major lakes
+Date Created: 03/29.2025
+Date Last Revised: 0/4/05/2025
+*/
+#include <stdio.h>
+#include <math.h>
+
+//pre: array of temperatures and the size of the array
+//post: NONE
+//description: Sorts the given array from lowest value to highest value
+void bubbleSort(double array[], int size) {
+
+  for (int x = 0; x < size - 1; x++) {
+
+    for (int i = 0; i < size - x - 1; i++) {
+
+      if (array[i] > array[i + 1]) {
+
+        double temp = array[i];
+        array[i] = array[i + 1];
+        array[i + 1] = temp;
+      }
+    }
+  }
+}
+//pre: array of temperatures and the size of the array
+//post: NONE
+//description: finds the average temperature for a given day and prints it
+void averageTemp(double arr[], int size){
+    
+    double sum = 0, average = 0;//initialize variables
+    
+    for(int i = 0; i < size; i++){//finds the sum of all the temperatures
+            sum = sum + arr[i];
+        }
+        average = sum/size;//calculates the size
+      
+        printf (" - average is %.2lf", average);//prints the average
+        
+        return;
+    
+}
+//pre: array of temperatures, size of the size, and the pointers for the quartiles
+//post: NONE
+//description: finds the q1, q2 and q3 for a given day and assigns it to their respective pointer variable
+void findQuartiles(double arr[], int size, double *q1, double *q2, double *q3){
+    
+    int lower, upper;
+    double median;
+    // Handle median calculation (q2)
+    if (size % 2 == 0) {
+        // If the size is even, the median is the average of the two middle values
+        lower = (size / 2) - 1;
+        upper = size / 2;
+        median = (arr[lower] + arr[upper]) / 2;
+        *q2 = median;  // Set the value of q2 (median)
+    } else {
+        // If the size is odd, the median is the middle element
+        median = arr[size / 2];
+        *q2 = median;  // Set the value of q2 (median)
+    }
+
+    // Handle first quartile calculation (q1)
+    if (size % 2 == 0) {
+        // Even number of elements, so use the lower half of the array (before median)
+        lower = (size / 2) - 1;
+        *q1 = arr[lower / 2];  // First quartile is the median of the lower half
+    } else {
+        // Odd number of elements, so use the lower half (excluding the median)
+        *q1 = arr[(size / 2) / 2];  // First quartile is the median of the lower half
+    }
+
+    // Handle third quartile calculation (q3)
+    if (size % 2 == 0) {
+        // Even number of elements, so use the upper half of the array (after median)
+        *q3 = arr[(size + lower) / 2];  // Third quartile is the median of the upper half
+    } else {
+        // Odd number of elements, so use the upper half (excluding the median)
+        *q3 = arr[(size / 2 + 1) + (size / 2 / 2)];
+    
+    
+    }
+}
+//pre: an array of temperatures, the size of the array and the values of q1 and q3
+//post: NONE
+//description: determines which, if any, of the outliers in any given day across all years
+void isOutOfBounds(double arr[], int size, double q1, double q3){
+    
+    int counter = 0, val = 0;//initialize variables
+    double iqr = q3 - q1;//determiens the interquartile range
+    double lowerBound = q1 - (1.5 * iqr);//determines the upper and lower bounds for the given data set
+    double upperBound = q3 + (1.5 * iqr);
+    for (int x = 0; x < size; x++){
+        
+        if(arr[x] < lowerBound || arr[x] > upperBound){//counts the number of outliers
+            
+            counter++;
+            
+        }
+        
+    }
+    if (counter == 0){//print no outliers if none are present
+        
+        printf(" - no outliers");
+        return;
+        
+    }
+    else{
+        
+    double tempArr[counter];//creates an array for the outliers to print
+        for (int x = 0; x < size; x++){
+        
+            if(arr[x] < lowerBound || arr[x] > upperBound){
+            
+                tempArr[val] = arr[x];//places each outlier in the array
+                val++;
+            
+            }
+        
+        }
+        
+        printf(" - The outliers are: ");//prints the outliers
+        for (int x = 0; x < counter; x++){
+            
+            printf("%.2lf ", tempArr[x]);
+            
+        }
+        
+    }
+    return;
+}
+//pre:Takes in the file, which row to read and the summer quartile for later calculation
+//post: NONE
+//description: Stores each read temperature inside of an array so that computations can be done.
+void readData(FILE *in, int i) {
+    
+    int currentRow = i, counter = 0, size = 30;//initializing variables
+    double arr[size];
+    char line[256];//this is a buffer so that spaces dont get interpreted as values
+    double q1, q2, q3,sum = 0, average = 0;//initializing more variables
+
+    while (fgets(line, sizeof(line), in)) {//intakes the data from a row in the file
+        
+        if (currentRow == i) {
+            // This is the row we want
+            double val;
+            char *p = line;
+            int col = 0;
+
+            while (*p != '\0') {
+                // Skip leading spaces or tabs
+                while (*p != '\0' && (*p == ' ' || *p == '\t' || *p == ',')) {
+                    p++;
+                }
+                
+                // If a number is found, parse it
+                if (sscanf(p, "%lf", &val) == 1) {
+                    arr[counter] = val;
+                    counter++;
+                    col++;
+
+                    // Move past the number (skip over the digits)
+                    while (*p != '\0' && *p != ' ' && *p != '\t') {
+                        p++;
+                    }
+                } else {
+                    // If no valid number found, break out of the loop
+                    break;
+                }
+            }
+            break; // Exit loop after reading the desired row
+        }
+
+        currentRow++; // Increment the row number
+    }    
+    
+        bubbleSort(arr, size);//sorts the array
+        
+    if(0 <= i && i <= 30){//Jan - 31 days - 31
+        
+        findQuartiles(arr, size, &q1, &q2, &q3);    //calls the find quartile function
+        printf("\nThis is the organized data for 1/%d: min = %.2lf, Q1 = %.2lf, Q2 = %.2lf, Q3 = %.2lf, max = %.2lf",(i+1), arr[0], q1, q2, q3, arr[29]);//prints the quartiles, max and min of that day across all years
+        
+        isOutOfBounds(arr, size, q1, q3);//calls is out of bounds function
+        averageTemp(arr, size);//determines the average temp
+        //this is reapeated for every month
+    }
+    else if(31 <= i && i <= 58){//Feb - 29 days - 60 
+        
+        findQuartiles(arr, size, &q1, &q2, &q3);    
+        printf("\nThis is the organized data for 2/%d: min = %.2lf, Q1 = %.2lf, Q2 = %.2lf, Q3 = %.2lf, max = %.2lf",(i-30), arr[0], q1, q2, q3, arr[29]);
+        
+        isOutOfBounds(arr, size, q1, q3);
+        
+        averageTemp(arr, size);
+        
+    }
+    else if(i == 59){//the data is set up in such a way that feb 29. is isolated and can be analyzed that way
+        
+        int counter = 0, val = 0;//resets variables
+        
+        for (int x = 0; x < size; x++){
+            
+            if(arr[x] != 0){//if the value is not 0, add 1 to counter
+                
+                counter++;
+                
+            }
+            
+        }
+        
+        double tempArr[counter];//make a temporary array with size counter
+        
+        for (int x = 0; x < size; x++){
+            
+            if(arr[x] != 0){//for every non-zero value in the original array, put int in the new array
+                
+                tempArr[val] = arr[x];
+                val++;//makes sure that that the values dont replace each other
+                
+            }
+            
+        }
+        
+        bubbleSort(tempArr, counter);//sorts the new array
+        
+        findQuartiles(tempArr, counter, &q1, &q2, &q3);//quartiles for the new array
+        printf("\nThis is the organized data for 2/%d: min = %.2lf, Q1 = %.2lf, Q2 = %.2lf, Q3 = %.2lf, max = %.2lf",(i-30), tempArr[0], q1, q2, q3, tempArr[counter-1]);
+        isOutOfBounds(tempArr, counter, q1, q3);//determines the outliers for the new array
+        
+        averageTemp(tempArr, counter);//determines the average temp for the new array
+        
+    }
+    else if(60 <= i && i <= 90){//Mar - 31 days - 91
+        
+        findQuartiles(arr, size, &q1, &q2, &q3);
+        printf("\nThis is the organized data for 3/%d: min = %.2lf, Q1 = %.2lf, Q2 = %.2lf, Q3 = %.2lf, max = %.2lf",(i-59), arr[0], q1, q2, q3, arr[29]);
+        isOutOfBounds(arr, size, q1, q3);
+        
+        averageTemp(arr, size);
+        
+    }
+    else if(91 <= i && i <= 120){//Apr - 30 days - 121
+        
+        findQuartiles(arr, size, &q1, &q2, &q3);    
+        printf("\nThis is the organized data for 4/%d: min = %.2lf, Q1 = %.2lf, Q2 = %.2lf, Q3 = %.2lf, max = %.2lf",(i-90), arr[0], q1, q2, q3, arr[29]);
+        
+        isOutOfBounds(arr, size, q1, q3);
+        
+        averageTemp(arr, size);
+      
+        printf (" - average is %.2lf", average);
+        
+    }
+    else if(121 <= i && i <= 151){//May - 31 days - 152
+        
+        findQuartiles(arr, size, &q1, &q2, &q3);    
+        printf("\nThis is the organized data for 5/%d: min = %.2lf, Q1 = %.2lf, Q2 = %.2lf, Q3 = %.2lf, max = %.2lf",(i-120), arr[0], q1, q2, q3, arr[29]);
+        
+        isOutOfBounds(arr, size, q1, q3);
+        
+        averageTemp(arr, size);
+        
+    }
+    else if(152 <= i && i <= 181){//Jun- 30 days - 182
+        
+        findQuartiles(arr, size, &q1, &q2, &q3);    
+        printf("\nThis is the organized data for 6/%d: min = %.2lf, Q1 = %.2lf, Q2 = %.2lf, Q3 = %.2lf, max = %.2lf",(i-151), arr[0], q1, q2, q3, arr[29]);
+        
+        isOutOfBounds(arr, size, q1, q3);
+        
+        averageTemp(arr, size);
+      
+        
+    }
+    else if(182 <= i && i <= 212){//July - 31 days - 213
+        
+        findQuartiles(arr, size, &q1, &q2, &q3);    
+        printf("\nThis is the organized data for 7/%d: min = %.2lf, Q1 = %.2lf, Q2 = %.2lf, Q3 = %.2lf, max = %.2lf",(i-181), arr[0], q1, q2, q3, arr[29]);
+        
+        isOutOfBounds(arr, size, q1, q3);
+        
+        averageTemp(arr, size);
+      
+        
+    }
+    else if(213 <= i && i <= 243){//Aug - 31 days - 244
+        
+        findQuartiles(arr, size, &q1, &q2, &q3);    
+        printf("\nThis is the organized data for 8/%d: min = %.2lf, Q1 = %.2lf, Q2 = %.2lf, Q3 = %.2lf, max = %.2lf",(i-212), arr[0], q1, q2, q3, arr[29]);
+        
+        isOutOfBounds(arr, size, q1, q3);
+        
+        averageTemp(arr, size);
+        
+    }
+    else if(244 <= i && i <= 273){//Sep - 30 days - 274
+        
+        findQuartiles(arr, size, &q1, &q2, &q3);
+        printf("\nThis is the organized data for 9/%d: min = %.2lf, Q1 = %.2lf, Q2 = %.2lf, Q3 = %.2lf, max = %.2lf",(i-243), arr[0], q1, q2, q3, arr[29]);
+        
+        isOutOfBounds(arr, size, q1, q3);
+        
+        averageTemp(arr, size);
+    }
+    else if(274 <= i && i <= 304){//Oct - 31 days - 305
+        
+        findQuartiles(arr, size, &q1, &q2, &q3);    
+        printf("\nThis is the organized data for 10/%d: min = %.2lf, Q1 = %.2lf, Q2 = %.2lf, Q3 = %.2lf, max = %.2lf",(i-273), arr[0], q1, q2, q3, arr[29]);
+        
+        isOutOfBounds(arr, size, q1, q3);
+        
+        averageTemp(arr, size);
+    }
+    else if(305 <= i && i <= 334){//Nov - 30 days - 335
+        
+        findQuartiles(arr, size, &q1, &q2, &q3);    
+        printf("\nThis is the organized data for 11/%d: min = %.2lf, Q1 = %.2lf, Q2 = %.2lf, Q3 = %.2lf, max = %.2lf",(i-304), arr[0], q1, q2, q3, arr[29]);
+        
+        isOutOfBounds(arr, size, q1, q3);
+        
+        averageTemp(arr, size);
+        
+    }
+    else if(335 <= i && i <= 365){//Dec - 31 days - 366
+        
+        findQuartiles(arr, size, &q1, &q2, &q3);    
+        printf("\nThis is the organized data for 12/%d: min = %.2lf, Q1 = %.2lf, Q2 = %.2lf, Q3 = %.2lf, max = %.2lf",(i-334), arr[0], q1, q2, q3, arr[29]);
+        
+        isOutOfBounds(arr, size, q1, q3);
+        
+        averageTemp(arr, size);
+        
+    }
+    
+    return;
+    
+}
+
+int main()
+{
+    int choice;//initializes the choice variable so the user can choose which lake to see data from
+    
+do{
+    do{
+    printf("\nWhich lake would you like to see the data for?\n");
+    printf("1 for Lake Saint Clair, 2 for Lake Ontario, 3 for Lake Erie, 4 for Lake Huron, 5 for lake MIchigan and 6 for Lake Superior or 0 to leave: ");
+    scanf("%d", &choice);//prompts the user for a number to choose a lake or leave the loop
+    }while((!(choice >= 1 )||!( choice <=6))&&(!(choice == 0)));//terminates the loop if the value is not 1-6
+    
+    switch(choice){
+        
+            case 0: printf("\nTake care\n"); break;
+            case 1: FILE *clair = fopen("all_year_glsea_avg_c_C_clean.txt", "r");//opens lake saint clair if 1 is chosen
+                    printf("\nThis file is for lake Saint Clair\n");
+                    if(clair == NULL){
+             
+                    printf("Error Opening File.\n");//fail catch if there's an error finding the file
+                    break;
+                 
+                    }
+                    for (int x = 0; x < 266; x++){//initializes the main loop of the program
+                   
+                    readData(clair, x);   
+                 
+                    }
+                    fclose(clair);//closes file
+                    printf("\nEND OF FILE\n");
+                    break;
+            case 2: FILE *ontario = fopen("all_year_glsea_avg_o_C_clean.txt", "r");//opens lake ontario clair if 2 is chosen
+                   printf("\nThis file is for lake Ontario\n");
+                   if(ontario == NULL){
+             
+                   printf("Error Opening File.\n");
+                   break;
+                 
+                   }
+                   for (int x = 0; x < 366; x++){
+                   
+                       readData(ontario, x); 
+                 
+                   }
+                   fclose(ontario);
+                   printf("\nEND OF FILE\n");
+                   break;
+            case 3:FILE *erie = fopen("all_year_glsea_avg_e_C_clean.txt", "r");//opens lake erie if 3 is chosen
+                   printf("\nThis file is for lake Erie\n");
+                   if(erie == NULL){
+             
+                   printf("Error Opening File.\n");
+                   break;
+                 
+                   }
+                   for (int x = 0; x < 366; x++){
+                   
+                      readData(erie, x); 
+                 
+                    }
+                    fclose(erie);
+                    printf("\nEND OF FILE\n");
+                    break;
+            case 4:FILE *huron = fopen("all_year_glsea_avg_h_C_clean.txt", "r");//opens lake houron if 4 is chosen
+                    printf("\nThis file is for lake Ontario\n");
+                    if(huron == NULL){
+             
+                    printf("Error Opening File.\n");
+                    break;
+                     
+                    }
+                    for (int x = 0; x < 366; x++){
+                   
+                       readData(huron, x);  
+                 
+                   }
+                   fclose(huron);
+                   printf("\nEND OF FILE\n");
+                   break;
+            case 5:FILE *michigan = fopen("all_year_glsea_avg_m_C_clean.txt", "r");//opens lake michigan if 5 is chosen
+                    printf("\nThis file is for lake Ontario\n");
+                    if(michigan == NULL){
+             
+                    printf("Error Opening File.\n");
+                    break;
+                 
+                   }
+                    for (int x = 0; x < 366; x++){
+                       
+                       readData(michigan, x);
+                 
+                   }
+                   fclose(michigan);
+                   printf("\nEND OF FILE\n");
+                  break;
+            case 6:FILE *superior = fopen("all_year_glsea_avg_s_C_clean.txt", "r");//opens lake sueprior if 6 is chosen
+                    printf("\nThis file is for lake Ontario\n");
+                    if(superior == NULL){
+                
+                     printf("Error Opening File.\n");
+                    break;
+                    
+                    }
+                    for (int x = 0; x < 366; x++){
+                         
+                        readData(superior, x); 
+                 
+                    }
+                    fclose(superior);
+                    printf("\nEND OF FILE\n");
+                    break;
+            default: printf("\nError finding file"); break;//incase there's another issue
+        }
+        
+        
+        
+    }while(!(choice==0));//prompts the user again for a number until the user enters anything but a 1-6
+    
+    return 0;
+}
+
